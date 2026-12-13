@@ -1,0 +1,2 @@
+"""HardwareAI backend application package."""
+

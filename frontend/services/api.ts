@@ -59,6 +59,8 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const hardwareApi = {
   getHealth: () => requestJson<HealthResponse>("/health"),
+  pullOllamaModel: () =>
+    requestJson<{ status: string; model: string }>("/ollama/pull", { method: "POST" }),
   getAgentStatus: () => requestJson<AgentStatusResponse>("/agent/status"),
   pairAgent: (clientName = "HardwareAI Web Console") =>
     requestJson<AgentPairResponse>("/agent/pair", {

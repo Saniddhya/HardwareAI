@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   CheckCircle2,
@@ -19,6 +19,11 @@ export default function OnboardingPage() {
   const { data: status, isLoading } = useQuery({
     queryKey: ["agent-status"],
     queryFn: hardwareApi.getAgentStatus,
+  });
+  const queryClient = useQueryClient();
+  const pullModel = useMutation({
+    mutationFn: hardwareApi.pullOllamaModel,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["agent-status"] }),
   });
 
   const checks = [
@@ -133,6 +138,24 @@ export default function OnboardingPage() {
                 <li>Utilities: `util-linux` (`lscpu`, `lsblk`), `pciutils` (`lspci`), `dmidecode`</li>
                 <li>Optional: scoped `sudoers` rule for non-root `dmidecode -t 16,17`</li>
               </ul>
+              {status && !status.llm_available && (
+                <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950">
+                  <p className="text-xs">
+                    {status.llm_error || "The configured local Ollama model is not ready."}
+                    {" "}Downloading requires an internet connection and several GB of free disk space.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => pullModel.mutate()}
+                    disabled={pullModel.isPending}
+                    className="rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                  >
+                    {pullModel.isPending ? "Downloading model…" : `Download ${status.configured_model} with Ollama`}
+                  </button>
+                  {pullModel.isError && <p className="text-xs text-red-700">{pullModel.error.message}</p>}
+                  {pullModel.isSuccess && <p className="text-xs text-emerald-700">Model download finished. Checking local availability…</p>}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

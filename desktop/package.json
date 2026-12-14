@@ -1,0 +1,38 @@
+{
+  "name": "hardwareai-desktop",
+  "version": "1.0.0",
+  "description": "Offline-first Linux hardware assistant",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:linux": "electron-builder --linux deb AppImage"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "io.hardwareai.desktop",
+    "productName": "HardwareAI",
+    "asar": true,
+    "directories": { "output": "../dist" },
+    "files": ["main.js", "preload.js", "assets/**", "package.json"],
+    "extraResources": [
+      { "from": "../frontend/.next/standalone", "to": "frontend", "filter": ["**/*"] },
+      { "from": "../frontend/.next/static", "to": "frontend/.next/static", "filter": ["**/*"] },
+      { "from": "../backend/dist/hardwareai-backend", "to": "backend/hardwareai-backend" }
+    ],
+    "linux": {
+      "category": "Utility;System",
+      "target": ["deb", "AppImage"],
+      "icon": "assets/icon.png",
+      "executableName": "hardwareai",
+      "synopsis": "Offline-first hardware intelligence assistant",
+      "description": "Inspect your Linux computer and ask questions using a local AI model.",
+      "desktop": { "StartupWMClass": "HardwareAI", "Name": "HardwareAI", "Comment": "Local hardware assistant" }
+    },
+    "deb": { "packageName": "hardwareai", "depends": ["libgtk-3-0", "libnss3", "libasound2"] },
+    "appImage": { "artifactName": "HardwareAI-${version}-${arch}.${ext}" }
+  }
+}

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
@@ -15,7 +16,7 @@ from app.agents.ollama_client import (
     OllamaUnavailableError,
 )
 from app.agents.orchestrator import HardwareOrchestrator
-from app.core.config import get_settings
+from app.core.config import get_settings, is_local_url
 from app.database.session import check_database_health, get_db, get_session_factory
 from app.schemas.api import (
     AgentPairRequest,
@@ -44,6 +45,38 @@ from app.tools.executor import SecureExecutor
 from app.tools.registry import ToolRegistry, ToolSpec
 
 router = APIRouter(prefix="/api/v1", tags=["HardwareAI v1"])
+
+
+@router.post("/ollama/pull")
+def pull_configured_ollama_model() -> dict[str, str]:
+    """Explicitly request the configured model from the local Ollama service."""
+    settings = get_settings()
+    if not is_local_url(settings.ollama_base_url):
+        raise HTTPException(status_code=400, detail="Model downloads are restricted to local Ollama.")
+    try:
+        with httpx.Client(timeout=httpx.Timeout(1800.0, connect=5.0)) as client:
+            response = client.post(
+                f"{settings.ollama_base_url}/api/pull",
+                json={"name": settings.ollama_model, "stream": False},
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Could not download the model from local Ollama: {exc}",
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Local Ollama returned an invalid model download response.",
+        ) from exc
+    if payload.get("status") != "success":
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(payload.get("error") or "Local Ollama did not confirm model installation."),
+        )
+    return {"status": "success", "model": settings.ollama_model}
 
 
 def _build_hardware_service(session: Session) -> HardwareService:

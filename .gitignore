@@ -13,6 +13,10 @@ frontend/node_modules/
 frontend/.next/
 frontend/out/
 frontend/coverage/
+desktop/node_modules/
+backend/build/
+backend/dist/
+dist/
 
 # Local Runtime Data & Logs
 data/*.db

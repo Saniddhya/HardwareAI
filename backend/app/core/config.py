@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from ipaddress import ip_address
 from pathlib import Path
 from typing import Optional
@@ -11,8 +12,19 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
-DEFAULT_LOGS_DIR = PROJECT_ROOT / "logs"
+_APP_DATA_HOME = Path.home() / ".local" / "share" / "hardwareai"
+_DEVELOPMENT_DATA_DIR = PROJECT_ROOT / "data"
+_DEVELOPMENT_LOGS_DIR = PROJECT_ROOT / "logs"
+_DEFAULT_DATA_HOME = _APP_DATA_HOME if os.name == "posix" else _DEVELOPMENT_DATA_DIR
+_DEFAULT_LOG_HOME = (
+    Path.home() / ".local" / "state" / "hardwareai"
+    if os.name == "posix"
+    else _DEVELOPMENT_LOGS_DIR
+)
+DEFAULT_DATA_DIR = Path(os.environ.get("HARDWAREAI_DATA_DIR", _DEFAULT_DATA_HOME))
+DEFAULT_LOGS_DIR = Path(
+    os.environ.get("HARDWAREAI_LOGS_DIR", _DEFAULT_LOG_HOME)
+)
 
 
 def is_local_url(url: str) -> bool:

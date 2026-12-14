@@ -34,3 +34,14 @@ Frontend (`vitest`):
 cd frontend && npm test
 ```
 
+## Linux desktop installers
+
+The Ubuntu desktop build wraps the existing frontend and backend in Electron. Build `.deb` and AppImage packages on Ubuntu 24.04 x86_64:
+
+```bash
+./scripts/install-dependencies.sh
+./scripts/build-desktop.sh
+```
+
+Install with `sudo apt install ./dist/HardwareAI-1.0.0-amd64.deb` and launch HardwareAI from the application menu, or run `dist/HardwareAI-1.0.0-x86_64.AppImage`. Ollama and a local model are separate requirements and are not bundled. See [installation](docs/INSTALLATION.md), [offline setup](docs/OFFLINE_SETUP.md), and [desktop deployment](docs/DESKTOP_DEPLOYMENT.md). Linux packages must be built and verified on Linux; Windows builds are not supported.
+
